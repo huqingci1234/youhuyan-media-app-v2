@@ -4,7 +4,7 @@
 
 首选评估 [FongMi/TV](https://github.com/FongMi/TV)。其公开 README 明确说明支持 Android TV、手机和平板、本地文件与 URL 播放，并提供 Python、Java、QuickJS 爬虫开发说明。
 
-上游当前构建配置观察结果（检查时）：
+上游仓库标注 GPL-3.0 许可证；二次开发必须遵守 GPL-3.0 的对应义务，包括保留许可证与版权声明，并在分发衍生作品时按许可证要求提供对应源码。发布前需把上游 `LICENSE.md` 原文和第三方依赖许可证一并纳入仓库。\n\n上游当前构建配置观察结果（检查时）：
 - `app` 使用 `leanback` 与 `mobile` product flavors。
 - `minSdk` 在版本目录中设置为 API 24。
 - Java source/target compatibility 为 Java 21。
