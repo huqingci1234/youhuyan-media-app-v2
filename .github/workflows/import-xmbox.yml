@@ -49,6 +49,7 @@ jobs:
             --exclude='.git/' \
             --exclude='.workbuddy/' \
             --exclude='.github/FUNDING.yml' \
+            --exclude='.github/workflows/' \
             /tmp/xmbox/ ./
           cp /tmp/xmbox/README.md UPSTREAM_README.md
           cp /tmp/youhuyan-preserved/README.md README.md
