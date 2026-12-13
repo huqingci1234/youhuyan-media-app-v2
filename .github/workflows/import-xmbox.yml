@@ -1,0 +1,99 @@
+name: Import XMBOX and build test APKs
+
+on:
+  push:
+    paths:
+      - ".github/workflows/import-xmbox.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-36"
+
+      - name: Fetch the pinned XMBOX source
+        env:
+          UPSTREAM_COMMIT: d28293ca43626a7144c597b79498b4f8d4009767
+        run: |
+          git clone https://github.com/Tosencen/XMBOX.git /tmp/xmbox
+          git -C /tmp/xmbox checkout "$UPSTREAM_COMMIT"
+          test "$(git -C /tmp/xmbox rev-parse HEAD)" = "$UPSTREAM_COMMIT"
+
+      - name: Preserve project planning files
+        run: |
+          mkdir -p /tmp/youhuyan-preserved/docs
+          cp README.md /tmp/youhuyan-preserved/README.md
+          cp -a docs/. /tmp/youhuyan-preserved/docs/
+
+      - name: Import upstream source and preserve notices
+        run: |
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.workbuddy/' \
+            --exclude='.github/FUNDING.yml' \
+            /tmp/xmbox/ ./
+          cp /tmp/xmbox/README.md UPSTREAM_README.md
+          cp /tmp/youhuyan-preserved/README.md README.md
+          mkdir -p docs
+          cp -a /tmp/youhuyan-preserved/docs/. docs/
+          cat > XMBOX_MODIFICATIONS.md <<'EOF'
+          # XMBOX 衍生版本修改记录
+
+          - 上游项目： https://github.com/Tosencen/XMBOX
+          - 上游固定提交： d28293ca43626a7144c597b79498b4f8d4009767
+          - 本次迁移日期：2026-12-13
+          - 本次变更：将上游完整源码导入尤湖沿影视仓库；保留上游 LICENSE.md、版权声明和原始 README（UPSTREAM_README.md）；保留本仓库产品规划文档。
+          - 本仓库为修改版本，不代表 XMBOX 原作者发布。
+          - 后续代码修改应在对应文件或提交记录中标明内容和日期。
+          EOF
+
+      - name: Commit imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "build: import XMBOX source at d28293c"
+            git push origin HEAD:main
+          fi
+
+      - name: Build phone and TV debug APKs
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleMobileArm64_v8aDebug :app:assembleLeanbackArm64_v8aDebug --stacktrace
+
+      - name: Collect APKs
+        if: success()
+        run: |
+          mkdir -p dist
+          find app/build/outputs/apk -type f -name '*.apk' -path '*/debug/*' -exec cp {} dist/ \;
+          test -n "$(find dist -maxdepth 1 -name '*.apk' -print -quit)"
+          ls -lh dist
+
+      - name: Upload test APK artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Youhuyan-phone-tv-debug
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14
